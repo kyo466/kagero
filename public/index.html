@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kagero</title>
+<meta name="theme-color" content="#0c1117">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<script src="look.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="rail"><div id="brand"><img src="icon-180.png" alt="" width="52" height="52">Kagero</div>
+<nav id="tabs" aria-label="画面の切り替え">
+  <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 11H6v9h4.5v-6h3v6H18v-9h2.5z"/></svg>ホーム<b id="chatbadge" class="count" hidden></b></button>
+  <button data-tab="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v11H3z"/></svg>プロジェクト<b id="badge" class="count" hidden></b></button>
+  <button data-tab="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h11l3 3v15H5zM8 8h8v1.8H8zM8 12h8v1.8H8zM8 16h5v1.8H8z"/></svg>スキル</button>
+  <button data-tab="usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"/></svg>使用量</button>
+  <button data-tab="members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 20c0-4 3.5-6 8-6s8 2 8 6z"/></svg>メンバー<b id="devbadge" class="count" hidden></b></button>
+  <button id="update" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span>更新</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.1 5.3L10.4 2.5L13.6 2.5L13.9 5.3L15.5 5.9L17.5 4.2L19.8 6.5L18.1 8.5L18.7 10.1L21.5 10.4L21.5 13.6L18.7 13.9L18.1 15.5L19.8 17.5L17.5 19.8L15.5 18.1L13.9 18.7L13.6 21.5L10.4 21.5L10.1 18.7L8.5 18.1L6.5 19.8L4.2 17.5L5.9 15.5L5.3 13.9L2.5 13.6L2.5 10.4L5.3 10.1L5.9 8.5L4.2 6.5L6.5 4.2L8.5 5.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>設定</button>
+</nav></div>
+<main>
+  <section id="chat">
+    <aside id="botside">
+      <header><h1>ホーム</h1><button class="primary" data-new>＋ 依頼</button></header>
+      <div class="list">
+        <div id="turnbox"><div class="group"><h2>あなたの番</h2></div><div id="turn" class="rooms"></div></div>
+        <div class="group"><h2>Bots</h2><button data-newbot aria-label="Botを作成">＋</button></div>
+        <div id="bots" class="rooms"></div>
+      </div>
+    </aside>
+    <aside id="taskside">
+      <header><button id="tolist" aria-label="プロジェクトへ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M15 5l-7 7 7 7"/></svg><b></b></button><button class="primary" data-new>＋ 依頼</button></header>
+      <div class="list">
+        <div class="group"><h2>タスク</h2></div>
+        <div id="rooms" class="rooms"></div>
+      </div>
+    </aside>
+    <article id="room">
+      <header>
+        <button id="back" aria-label="一覧へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M15 5l-7 7 7 7"/></svg></button>
+        <div id="roomface" class="face" hidden></div>
+        <div id="roomname"><h2 id="title"></h2><p id="sub"></p></div>
+        <button id="editbot" hidden>設定</button>
+        <button id="stop">停止</button>
+        <button class="sidebtn" data-side aria-label="環境とターミナル"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 5h16v14H4zM14.5 5v14"/></svg></button>
+      </header>
+      <button id="jobbar" hidden></button>
+      <div id="log" aria-live="polite"></div>
+      <div id="review" hidden>
+        <strong>確認をお願いします</strong>
+        <details id="changes"><summary>変更内容を見る</summary><pre id="diff"></pre></details>
+        <div class="row"><button class="primary" id="ok">OK（取り込む）</button><button id="fix">修正を依頼</button></div>
+      </div>
+      <div id="undobox" hidden><button id="undo">元に戻す</button><span class="note">取り込む前の状態に戻します</span></div>
+      <div id="again" hidden><button class="primary" id="retry">再試行</button></div>
+      <div id="skillmenu" role="listbox" aria-label="スキル" hidden></div>
+      <div id="picked" hidden><span></span><button id="unpick" aria-label="スキルを外す">×</button></div>
+      <div id="attached" hidden></div>
+      <form id="send"><button type="button" id="attach" aria-label="ファイルを添付" title="ファイルを添付"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button><input type="file" id="attachfile" multiple hidden accept="image/*,.zip,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.log,.html,.xml,.yaml,.yml"><button type="button" id="slash" aria-label="スキルを選ぶ" title="スキルを選ぶ">/</button><textarea id="text" rows="1" placeholder="指示を書く" aria-label="指示を書く"></textarea><button class="primary">送信</button></form>
+    </article>
+    <div id="empty"><img src="icon-512.png" alt="" width="120" height="120"><h2>Botがまだありません</h2><p>名前と役割を設定すると、ここで会話できます。決まった時刻にタスクを任せることもできます。</p><div class="row"><button class="primary" data-newbot>Botを作成</button><button data-new>タスクを依頼</button></div></div>
+  </section>
+  <section id="projects" hidden>
+    <header><h1>プロジェクト</h1><div class="row"><button class="primary" data-new>＋ 依頼</button><button class="sidebtn" id="pside" data-side aria-label="環境とターミナル"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 5h16v14H4zM14.5 5v14"/></svg></button></div></header>
+    <div id="picks"></div>
+    <div id="board"></div>
+    <div id="project1" class="page" hidden>
+      <button id="notes"></button>
+      <button id="prules" hidden></button>
+      <div class="cols"><div><h2>タスク</h2><div id="ptasks" class="lines"></div><details id="pdone"><summary></summary><div class="lines"></div></details></div>
+        <div><h2>Botとスケジュール</h2><div id="pbots" class="lines"></div><button data-newbot>＋ Botを追加</button></div></div>
+      <div id="pfoot"><p class="note" id="pfolder"></p><button id="pdelete">プロジェクトを削除</button></div>
+    </div>
+  </section>
+  <section id="skills" hidden>
+    <header><h1>スキル</h1><button class="primary" id="addskill">＋ 追加</button></header>
+    <div class="page">
+      <p class="note">仕事の手順書です。会話の入力欄で「/」を押すと選べます。タスクの依頼とスケジュールでも使えます。手順は、選んだときだけAIに渡ります。</p>
+      <div id="skilllist" class="people"></div>
+    </div>
+  </section>
+  <section id="usage" hidden>
+    <header><h1>使用量</h1><button id="reload">更新</button></header>
+    <div class="page">
+      <h2>プランの使用率</h2><div id="limits"></div>
+      <h2>このアプリで使ったトークン</h2><div id="totals"></div>
+      <h2>タスクごと</h2><div id="bytask"></div>
+      <h2>Botごと</h2><div id="bybot"></div>
+    </div>
+  </section>
+  <section id="members" hidden>
+    <header><h1>メンバー</h1><button class="primary" id="addmember">＋ 追加</button></header>
+    <div class="page">
+      <h2>契約プランで動くAI</h2><div id="cloud" class="people"></div>
+      <h2>ローカルLLM</h2><p id="localstate" class="note"></p><div id="local" class="people"></div>
+      <h2>外部ツール（MCP）</h2><p class="note">Botが利用できる、外部のサービスやソフトです。追加後、Botの「設定」で選択すると使えるようになります。</p><div id="tools" class="people"></div><button id="addtool">＋ 追加</button>
+      <h2 id="devhead">スマホ連携</h2><p class="note">「接続」を押した端末だけが、Tailscale経由でKageroを開けます。心当たりのない端末は接続しないでください。</p>
+      <details id="devhow"><summary>つなぎ方</summary><ol class="note"><li>PCとスマホの両方に<a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a>を入れ、同じアカウントでログインします。</li><li>PCのPowerShellで「tailscale serve --bg 4680」を実行します。初回に有効にするためのURLが表示されたら、開いて許可し、もう一度実行します。</li><li>表示された「https://」から始まるURLを、スマホのブラウザで開きます。</li><li>この画面に端末が表示されたら、「接続」を押します。</li></ol><p class="note">2回目からは、スマホで同じURLを開くだけです。URLを忘れたときは、PCで「tailscale serve status」を実行すると表示されます。</p></details><div id="devices" class="people"></div>
+      <h2>このPCに入っているモデル</h2><p class="note">「インストール」を押すと、メンバーとして使えるようになります。</p><div id="models"></div>
+    </div>
+  </section>
+  <section id="settings" hidden>
+    <header><h1>設定</h1></header>
+    <div class="page">
+      <h2>外観</h2><p class="note">変更はすぐに反映され、この端末にのみ適用されます。</p>
+      <h3 id="ltheme">テーマ</h3><div class="choice" role="radiogroup" aria-labelledby="ltheme"><label><input type="radio" name="theme" value="auto"><span>システム</span></label><label><input type="radio" name="theme" value="light"><span>ライト</span></label><label><input type="radio" name="theme" value="dark"><span>ダーク</span></label></div>
+      <h3 id="lcolor">アクセントカラー</h3><div class="choice" role="radiogroup" aria-labelledby="lcolor"><label><input type="radio" name="color" value="blue"><i class="blue"></i><span>ブルー</span></label><label><input type="radio" name="color" value="green"><i class="green"></i><span>グリーン</span></label><label><input type="radio" name="color" value="violet"><i class="violet"></i><span>パープル</span></label><label><input type="radio" name="color" value="orange"><i class="orange"></i><span>オレンジ</span></label><label><input type="radio" name="color" value="pink"><i class="pink"></i><span>ピンク</span></label></div>
+      <h3 id="lsize">文字の大きさ</h3><div class="choice" role="radiogroup" aria-labelledby="lsize"><label><input type="radio" name="size" value="normal"><span>標準</span></label><label><input type="radio" name="size" value="large"><span>大</span></label><label><input type="radio" name="size" value="huge"><span>特大</span></label></div>
+      <h2 id="lsend">チャットの送信</h2><div class="choice" role="radiogroup" aria-labelledby="lsend"><label><input type="radio" name="send" value="ctrl"><span>Ctrl＋Enterで送信</span></label><label><input type="radio" name="send" value="enter"><span>Enterで送信</span></label></div>
+      <p class="note">「Enterで送信」のときは、Shift＋Enterで改行します。日本語の変換を確定するEnterでは送信されません。この端末にのみ適用されます。</p>
+      <div id="pcsettings" hidden>
+        <div id="notify" hidden><h2>通知</h2><p class="note">SlackやDiscordのチャンネルに、お知らせを送ります。送るのは題名と状態だけで、会話の本文やファイルの中身は送りません。</p>
+        <form class="svc" data-svc="slack"><h3>Slack</h3><p class="svcstate"></p>
+          <div class="svcoff"><details><summary>Webhook URLの作り方</summary><ol class="note"><li><a href="https://api.slack.com/apps" target="_blank" rel="noopener noreferrer">Slackのアプリ管理画面</a>を開き、「Create New App」でアプリを作ります。名前は「Kagero」などにします。</li><li>「Incoming Webhooks」を開き、オンにします。</li><li>「Add New Webhook to Workspace」を押し、お知らせを受け取るチャンネルを選びます。</li><li>表示されたURLをコピーして、下に貼り付けます。</li></ol></details>
+            <label for="nurl-slack">Webhook URL</label><div class="folderrow"><input id="nurl-slack" type="password" autocomplete="new-password"><button class="primary">接続</button></div></div>
+          <div class="svcon row"><button type="button" data-n="test">テスト送信</button><button type="button" data-n="off">切断</button></div></form>
+        <form class="svc" data-svc="discord"><h3>Discord</h3><p class="svcstate"></p>
+          <div class="svcoff"><details><summary>Webhook URLの作り方</summary><ol class="note"><li>お知らせを受け取るチャンネルの「チャンネルの編集」を開きます。</li><li>「連携サービス」の「ウェブフック」で、新しいウェブフックを作ります。</li><li>「ウェブフックURLをコピー」を押して、下に貼り付けます。</li></ol></details>
+            <label for="nurl-discord">Webhook URL</label><div class="folderrow"><input id="nurl-discord" type="password" autocomplete="new-password"><button class="primary">接続</button></div></div>
+          <div class="svcon row"><button type="button" data-n="test">テスト送信</button><button type="button" data-n="off">切断</button></div></form>
+        <p class="note">Webhook URLを知っている人は、誰でもそのチャンネルに投稿できます。ほかの人に見せないでください。暗号化してこのPCにのみ保存されます。</p>
+        <div id="topics" role="group" aria-labelledby="ltopics"><h3 id="ltopics">お知らせする内容</h3>
+          <label class="checkrow"><input type="checkbox" name="review"><span>確認待ち<small>タスクの作業が終わり、確認できるようになったとき</small></span></label>
+          <label class="checkrow"><input type="checkbox" name="trouble"><span>停止<small>タスクやBotがエラーで止まり、対応が必要なとき</small></span></label>
+          <label class="checkrow"><input type="checkbox" name="propose"><span>Botの確認欄<small>記事の保存や公開、ページの作成で、OKを待っているとき</small></span></label>
+          <label class="checkrow"><input type="checkbox" name="auto"><span>自動投稿<small>記事を公開したとき（URL付き）と、公開を見送ったとき</small></span></label>
+          <label class="checkrow"><input type="checkbox" name="schedule"><span>スケジュールの結果<small>結果が届いたとき。「失敗・異常のときだけ」に設定したものは、そのときだけ</small></span></label>
+        </div></div>
+        <h2>起動</h2><label class="checkrow"><input type="checkbox" id="autostart"><span>Windowsの起動時に、Kageroを自動で起動する<small>画面は開かずに起動します。スケジュールも、サインインした後から動きます。</small></span></label><p id="startnote" class="note"></p>
+        <h2>データ</h2><p class="note">会話、タスクの記録、Bot、スケジュール、設定を1つのファイルに保存します。プロジェクトのファイルは含まれません。</p>
+        <p id="backlast"></p>
+        <div class="row"><button class="primary" id="backup">バックアップを作成</button><button id="openbackup">保存先を開く</button><button id="opendata">データのフォルダを開く</button></div>
+        <form id="backform"><label for="backdir">バックアップの保存先</label>
+          <div class="folderrow"><input id="backdir" autocomplete="off" spellcheck="false"><button type="button" id="backpick">参照…</button><button>保存</button></div></form>
+        <p id="backnote" class="note"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="side" role="complementary" aria-label="環境とターミナル" hidden>
+  <div id="sidetop"><h2>環境</h2><button id="sideclose" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="env"></div>
+  <div class="row"><button id="openfolder">フォルダを開く</button><button id="opencursor" hidden>Cursorで開く</button><button id="seediff">変更を見る</button></div>
+  <h2>実行中</h2><div id="running"></div>
+  <div id="termbox">
+    <div id="termtop"><h2>ターミナル</h2><button id="termwide"></button></div>
+    <div id="termtabs"></div>
+    <pre id="termout" tabindex="0" aria-label="ターミナルの出力"></pre>
+    <form id="termform"><label id="termcwd" for="termline"></label><textarea id="termline" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></form>
+    <div class="row"><button id="termshow">AIに見せる</button><button id="termstop">停止</button><button id="termclose">閉じる</button></div>
+  </div>
+</div>
+<button id="meter" hidden></button>
+<dialog id="updatedialog">
+  <h2>Kageroの更新</h2>
+  <div id="updatetext" aria-live="polite"></div>
+  <div class="row"><button class="primary" id="updatego">更新</button><button id="updatestop">更新をキャンセル</button><button id="updateclose">閉じる</button></div>
+</dialog>
+<dialog id="new">
+  <form id="newform">
+    <h2>タスクを依頼</h2>
+    <label for="project">フォルダ</label>
+    <select id="project"></select>
+    <div class="folderrow" id="otherrow" hidden><input id="other" placeholder="例: C:\資料\企画書" aria-label="フォルダの場所"><button type="button" data-pick="other">参照…</button></div>
+    <label for="prompt">依頼内容</label>
+    <textarea id="prompt" rows="5" required></textarea>
+    <div class="skillpick" id="searchpick"><label for="searcher">調査担当</label><select id="searcher"></select>
+      <p class="note" id="searchnote" hidden>作業の前に、依頼内容をもとにWebを検索し、出典つきで会話に残します。その分、時間と使用量が増えます。</p></div>
+    <div class="pair"><div><label for="maker">作成担当</label><select id="maker"></select></div>
+      <div><label for="checker">レビュー担当</label><select id="checker"></select></div></div>
+    <div class="skillpick"><label for="newskill">スキル</label><select id="newskill"></select></div>
+    <p id="newerr" role="alert"></p>
+    <div class="row"><button class="primary">依頼</button><button type="button" id="cancel">キャンセル</button></div>
+  </form>
+</dialog>
+<dialog id="projectdialog">
+  <form id="projectform">
+    <h2 id="projecttitle"></h2>
+    <div id="pickfolder"><label for="pfoldersel">フォルダ</label>
+      <select id="pfoldersel"></select>
+      <div class="folderrow" id="potherrow"><input id="pother" placeholder="例: C:\資料\企画書" aria-label="フォルダの場所"><button type="button" data-pick="pother">参照…</button></div>
+      <p class="note">どのフォルダでも選択できます。「OK」を押すまで、フォルダの内容は変わりません。</p></div>
+    <div id="projectfields"><label for="pname">名前</label><input id="pname" maxlength="40" autocomplete="off">
+      <label for="pnotes">指示</label>
+      <textarea id="pnotes" rows="7" maxlength="4000" placeholder="例: 日本語で書く。新しいライブラリは追加しない。"></textarea>
+      <p class="note">このプロジェクトのタスクとBotに、毎回伝わります。タスクやチャットで別の指示を出した場合は、そちらが優先されます。</p></div>
+    <p id="projecterr" class="err" role="alert"></p>
+    <div class="row"><button class="primary" id="projectsave"></button><button type="button" id="projectcancel">キャンセル</button><button type="button" id="projectremove">削除</button></div>
+  </form>
+</dialog>
+<dialog id="botdialog">
+  <form id="botform">
+    <h2 id="bottitle"></h2>
+    <div class="iconrow"><canvas id="boticon" width="192" height="192" aria-label="アイコン"></canvas>
+      <div class="row"><button type="button" id="pickicon">画像を選ぶ</button><button type="button" id="noicon">頭文字に戻す</button></div>
+      <input type="file" id="iconfile" accept="image/*" hidden></div>
+    <label for="botname">名前</label>
+    <input id="botname" maxlength="30" required autocomplete="off">
+    <label for="botrole">役割</label>
+    <textarea id="botrole" rows="5" maxlength="4000" required placeholder="例: ブログの相談相手。集客につながる記事のネタを一緒に考え、毎回3つ案を出す。口調はやさしく。"></textarea>
+    <label for="botai">使うAI</label>
+    <select id="botai"></select>
+    <label for="botproject">プロジェクト</label>
+    <select id="botproject"></select>
+    <div id="botsearchbox"><label class="checkrow"><input type="checkbox" id="botsearch"><span>Web検索<small id="botsearchnote"></small></span></label></div>
+    <div id="botrecordbox"><label class="checkrow"><input type="checkbox" id="botrecords"><span>Kageroの記録を見る<small id="botrecordnote"></small></span></label></div>
+    <fieldset id="bottools"><legend>外部ツール</legend><div id="bottoollist"></div><p id="bottoolnote" class="note"></p></fieldset>
+    <div id="botautobox"><label class="checkrow"><input type="checkbox" id="botauto"><span>自動投稿<small>スケジュールで書いた記事を、OKを待たずに公開します。「今すぐ実行」でも公開します。</small></span></label>
+      <div id="botautoset"><label for="botautotool">投稿先</label><select id="botautotool"></select><label for="botautoai">レビュー担当</label><select id="botautoai"></select>
+        <div id="botautopic"><label for="botautoimage">アイキャッチ画像</label><select id="botautoimage"><option value="">シンプルな図</option><option value="comfy">ComfyUI</option></select></div>
+        <p class="note">レビューを通った記事に、アイキャッチ画像を付けて公開します。1日1本までです。問題が残ったときは公開せず、確認欄に表示します。レビューと画像の分、使用量が増えます。</p></div></div>
+    <div id="botrulebox"><button type="button" id="botrules">覚えたことを見る</button></div>
+    <p id="boterr" class="err" role="alert"></p>
+    <div class="row"><button class="primary" id="botsave"></button><button type="button" id="botcancel">キャンセル</button><button type="button" id="botremove">アンインストール</button></div>
+  </form>
+</dialog>
+<dialog id="jobdialog">
+  <div id="jobview">
+    <h2>スケジュール</h2>
+    <p class="note">設定した時刻に、Botが自動で実行します。PCとKageroが起動している必要があります。停止中に時刻を過ぎた場合は、次に起動したときに1回だけ実行します。</p>
+    <div id="joblist"></div>
+    <div class="row"><button class="primary" id="addjob">＋ 追加</button><button id="jobclose">閉じる</button></div>
+  </div>
+  <div id="runview" hidden>
+    <h2 id="runtitle"></h2>
+    <div id="runlist"></div>
+    <div class="row"><button id="runback">戻る</button></div>
+  </div>
+  <form id="jobform" hidden>
+    <h2 id="jobtitle"></h2>
+    <label for="jobkind">実行する内容</label>
+    <select id="jobkind"><option value="ask">AIに依頼する</option><option value="run">コマンドを実行する</option></select>
+    <p id="jobpc" class="note" hidden>コマンドの登録と変更は、PCの画面でのみ行えます。</p>
+    <label for="jobname">名前</label>
+    <input id="jobname" maxlength="40" autocomplete="off">
+    <label for="jobtype">実行するタイミング</label>
+    <select id="jobtype"><option value="week">曜日と時刻</option><option value="every">一定の間隔</option><option value="month">毎月</option><option value="once">1回だけ</option></select>
+    <select id="jobevery" aria-label="間隔"></select>
+    <select id="jobday" aria-label="日付"></select>
+    <input type="time" id="jobtime" aria-label="時刻">
+    <input type="datetime-local" id="jobat" aria-label="日時">
+    <fieldset id="jobdays"><legend>曜日</legend></fieldset>
+    <div id="runfields">
+      <label for="jobcommand">コマンド（PowerShell）</label>
+      <textarea id="jobcommand" rows="4" maxlength="8000" spellcheck="false" placeholder="例: python backup.py"></textarea>
+      <label for="jobcwd">実行するフォルダ</label>
+      <input id="jobcwd" placeholder="未入力の場合は、ユーザーフォルダ" autocomplete="off" spellcheck="false">
+      <div class="pair"><div><label for="joblimit">制限時間</label><select id="joblimit"><option value="5">5分</option><option value="30">30分</option><option value="60">1時間</option><option value="180">3時間</option></select></div>
+        <div><label for="jobnotify">結果の通知</label><select id="jobnotify"><option value="fail">失敗・異常のときだけ</option><option value="always">毎回</option></select></div></div>
+      <label for="jobread">AIによる結果の確認</label>
+      <select id="jobread"><option value="fail">失敗したときだけ</option><option value="always">毎回（正常かどうかも判断）</option><option value="never">確認しない</option></select>
+      <p id="jobreadnote" class="note"></p>
+    </div>
+    <label for="jobprompt" id="jobpromptlabel"></label>
+    <textarea id="jobprompt" rows="4" maxlength="4000"></textarea>
+    <div class="skillpick" id="jobskillbox"><label for="jobskill">スキル</label><select id="jobskill"></select></div>
+    <p id="joberr" class="err" role="alert"></p>
+    <div class="row"><button class="primary">保存</button><button type="button" id="jobcancel">キャンセル</button></div>
+  </form>
+</dialog>
+<dialog id="bookdialog">
+  <form id="bookform">
+    <h2>公開する日時を予約</h2>
+    <p id="bookname"></p>
+    <label for="bookat">公開する日時</label><input type="datetime-local" id="bookat" required>
+    <p class="note">予約した後の変更と取り消しは、WordPressの画面で行います。</p>
+    <p id="bookerr" class="err" role="alert"></p>
+    <div class="row"><button class="primary">予約する</button><button type="button" id="bookclose">キャンセル</button></div>
+  </form>
+</dialog>
+<dialog id="tooldialog">
+  <div id="toolpick">
+    <h2>外部ツールを追加</h2>
+    <div id="toolkinds" class="people"></div>
+    <div class="row"><button type="button" data-toolclose>閉じる</button></div>
+  </div>
+  <form id="toolform" hidden>
+    <h2 id="ttitle"></h2>
+    <p class="note" id="tabout"></p>
+    <div class="tfields" id="tnamebox"><label for="tname">名前</label><input id="tname" maxlength="30" autocomplete="off"></div>
+    <div class="tfields" id="comfyfields"><label for="tdir">ComfyUIのフォルダ</label><div class="folderrow"><input id="tdir" autocomplete="off" spellcheck="false" placeholder="例: C:\ComfyUI_windows_portable"><button type="button" id="tdirpick">参照…</button></div><p class="note">「run_nvidia_gpu.bat」があるフォルダです。ComfyUIが開いていないときは、Kageroが起動し、使い終わると閉じます。</p></div>
+    <div id="wpfields"><label for="turl">URL</label><input id="turl" autocomplete="off" spellcheck="false" placeholder="例: https://www.example.com">
+      <label for="tlogin">ユーザー名</label><input id="tlogin" autocomplete="off" spellcheck="false"></div>
+    <ol data-steps="notion" class="note"><li><a href="https://app.notion.com/developers/connections" target="_blank" rel="noopener noreferrer">Notionの接続管理画面</a>を開き、「New connection」を押します。</li><li>名前を「Kagero」、Authentication methodを「API token」にして作成します。</li><li>「Content access」タブの「Edit access」で、使いたいページを選びます。</li><li>「Configuration」タブのAPI tokenをコピーして、下に貼り付けます。</li></ol>
+    <ol data-steps="github" class="note"><li><a href="https://github.com/settings/personal-access-tokens/new?name=Kagero&amp;description=Kagero&amp;expires_in=90&amp;contents=write&amp;issues=write&amp;pull_requests=read" target="_blank" rel="noopener noreferrer">GitHubのトークン作成画面</a>を開きます。必要な権限は選択済みです。</li><li>「Repository access」で「Only select repositories」を選び、使いたいリポジトリを選択します。ファイルの保存に使う場合は、保存用の非公開リポジトリだけを選ぶと安全です。</li><li>「Generate token」を押し、表示されたトークンをコピーして、下に貼り付けます。</li><li>有効期限は90日です。切れたら、新しく作成してつなぎ直してください。</li></ol>
+    <div class="tfields" id="tpassbox"><label for="tpass" id="tpasslabel"></label><input id="tpass" type="password" autocomplete="new-password"></div>
+    <p class="note" id="wpnote">ログイン用のパスワードではなく、Kagero専用に発行したものを入力してください。<a id="tmake" target="_blank" rel="noopener noreferrer" hidden>WordPressの作成画面を開く</a><span id="tmakenote">URLを入力すると、作成画面を開けます。</span></p>
+    <p class="note" id="tsafe">暗号化してこのPCにのみ保存され、AIには渡されません。</p>
+    <p id="terr" class="err" role="alert"></p>
+    <div class="row"><button class="primary">接続</button><button type="button" id="tback">戻る</button><button type="button" data-toolclose>キャンセル</button></div>
+  </form>
+</dialog>
+<dialog id="filedialog">
+  <h2 id="filename"></h2>
+  <img id="fileview" alt="" hidden>
+  <p id="fileinfo" class="note"></p>
+  <div class="row"><button type="button" id="filesave">保存</button><button type="button" id="filedrop">削除</button><button type="button" id="fileclose">閉じる</button></div>
+</dialog>
+<dialog id="ruledialog">
+  <h2>覚えたこと</h2>
+  <p class="note">AIに毎回伝わります。会話で別の指示を出した場合は、そちらが優先されます。</p>
+  <div id="rulelist"></div>
+  <div class="row"><button type="button" id="ruleclose">閉じる</button></div>
+</dialog>
+<dialog id="ruleedit">
+  <form id="ruleform">
+    <h2 id="ruleedittitle"></h2>
+    <label for="ruletext">次からも守ること</label>
+    <textarea id="ruletext" rows="3" maxlength="200" required></textarea>
+    <p id="ruleerr" class="err" role="alert"></p>
+    <div class="row"><button class="primary" id="rulesave"></button><button type="button" id="ruleeditclose">キャンセル</button></div>
+  </form>
+</dialog>
+<dialog id="skilldialog">
+  <form id="skillform">
+    <h2 id="skilltitle"></h2>
+    <p id="skillnote" class="note"></p>
+    <label for="skillname">名前</label><input id="skillname" maxlength="30" autocomplete="off" required>
+    <label for="skillhint">使う場面</label><input id="skillhint" maxlength="200" autocomplete="off" placeholder="例: ブログの記事を書くとき">
+    <label for="skillbody">手順</label>
+    <textarea id="skillbody" rows="12" maxlength="8000" required placeholder="例:&#10;1. 最初に、読む人と伝えたいことを1つに絞る&#10;2. 見出しの案を3つ出す&#10;&#10;守ること: 専門用語には説明を付ける"></textarea>
+    <p id="skillerr" class="err" role="alert"></p>
+    <div class="row"><button class="primary">保存</button><button type="button" id="skillcancel">キャンセル</button><button type="button" id="skillremove">削除</button></div>
+  </form>
+</dialog>
+<dialog id="diffdialog">
+  <h2>変更内容</h2><pre id="diffall" tabindex="0"></pre>
+  <div class="row"><button id="diffclose">閉じる</button></div>
+</dialog>
+<dialog id="memberdialog">
+  <form id="memberform">
+    <h2>メンバーを追加</h2>
+    <label for="mbase">種類</label>
+    <select id="mbase"><option value="gemma">ローカルLLM</option><option value="claude">Claude</option><option value="agy">Antigravity</option><option value="grok">Grok Build</option></select>
+    <label for="mmodel">モデル</label>
+    <select id="mmodel"></select>
+    <label for="mname">名前</label>
+    <input id="mname" maxlength="30" required autocomplete="off">
+    <label class="checkrow" id="mcheckrow"><input type="checkbox" id="mcheck"><span>タスクのレビュー担当にも使う<small id="mchecknote"></small></span></label>
+    <p id="mtry" class="note" role="status"></p>
+    <p id="merr" class="err" role="alert"></p>
+    <div class="row"><button class="primary" id="msave">追加</button><button type="button" id="mcancel">キャンセル</button></div>
+  </form>
+</dialog>
+<p id="toast" role="alert" hidden></p>
+<script src="app.js"></script>
+</body>
+</html>

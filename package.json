@@ -1,0 +1,21 @@
+{
+  "name": "kagero",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-test-module-mocks --test",
+    "app": "electron .",
+    "pack": "node pack.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "main": "desktop.js",
+  "productName": "Kagero"
+}
