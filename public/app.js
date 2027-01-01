@@ -1156,9 +1156,11 @@ async function loadSettings() {
   $('pcsettings').hidden = !devices.local;
   if (!devices.local) return;
   try {
-    const { startup, backup, notify } = await api('/settings');
+    const { startup, backup, notify, release } = await api('/settings');
     $('notify').hidden = !notify; if (notify) drawNotify(notify);
     $('autostart').checked = startup.on; $('autostart').disabled = !!startup.why; $('startnote').textContent = startup.why;
+    $('version').textContent = release?.version ?? ''; $('release').hidden = !release?.zip;
+    if (release?.zip) { $('releaseon').checked = release.on; $('releasecheck').disabled = !release.on; $('releasenote').textContent = !release.on ? '' : release.latest ? `Kagero ${release.latest}が公開されています` : release.at ? `${when(release.at)}に確認しました。最新版を使っています` : 'まだ確認していません'; }
     $('backdir').value = backup.dir;
     $('backlast').textContent = backup.last ? `前回のバックアップ: ${when(backup.last)}（保存先に${backup.count}件）` : 'バックアップはまだありません';
     $('backnote').textContent = backup.missing ? '保存先のフォルダが見つかりません。ドライブが接続されているか確認してください。'
@@ -1184,6 +1186,8 @@ for (const i of document.querySelectorAll('#topics input')) i.onchange = () => a
 $('autostart').onchange = (e) => act(e.target, async () => {
   const on = e.target.checked; await api('/settings/startup', { on }); toast(on ? '自動起動をオンにしました' : '自動起動をオフにしました');
 }).finally(loadSettings);
+$('releaseon').onchange = (e) => act(e.target, async () => { const on = e.target.checked; await api('/settings/release', { on }); toast(on ? '最新版のお知らせをオンにしました' : '最新版のお知らせをオフにしました'); }).finally(loadSettings);
+$('releasecheck').onclick = (e) => act(e.target, async () => { const r = await api('/settings/release/check', {}); toast(r.latest ? `Kagero ${r.latest}が公開されています` : '最新版を使っています'); }).finally(loadSettings);
 $('backup').onclick = (e) => act(e.target, async () => { const r = await api('/settings/backup', {}); toast(`バックアップを作成しました\n${r.name}`); await loadSettings(); });
 $('openbackup').onclick = (e) => act(e.target, () => api('/settings/open', { what: 'backup' }));
 $('opendata').onclick = (e) => act(e.target, () => api('/settings/open', { what: 'data' }));
@@ -1286,6 +1290,7 @@ let news = null, seen = null, told = '', renewing = false; // seen = この画�
 const KEEP = 'kagero-update'; // 読み込み直しても残すもの
 const unsent = () => [...attaches.values()].some((l) => l.length);
 const typing = () => document.querySelector('dialog[open]:not(#updatedialog)') || unsent();
+const SITE = 'https://kageroai.com/#start'; // 最新版をダウンロードするページ
 const stalePage = () => !!news?.page && news.page !== seen?.page;
 function reload(note = '') {
   drafts.set(current, $('text').value);
@@ -1299,22 +1304,23 @@ function drawUpdate(n) {
   if (again && renewing && !typing()) return reload('Kageroを更新しました');
   // スマホでは押せないので、画面だけ新しくなったら、見ていない間に読み込み直す
   if (!devices.local && stalePage() && !n.ready && document.hidden && !typing()) return reload();
-  const show = devices.local && (n.ready || n.phase || stalePage()), b = $('update');
+  const show = devices.local && (n.ready || n.phase || stalePage() || n.latest), b = $('update'), download = !n.ready && !n.phase && !stalePage(); // download = サイトに最新版がある
   const words = { checking: '確認中', waiting: '待機中', restarting: '更新中' }[n.phase] || '更新';
   b.hidden = !show; b.querySelector('span').textContent = words;
-  if (show && !n.phase && told !== n.page + n.ready) { told = n.page + n.ready; if (!renewing) toast('Kageroの最新版があります。「更新」を押すと切り替えられます'); }
+  if (show && !n.phase && told !== n.page + n.ready + n.latest) { told = n.page + n.ready + n.latest; if (!renewing) toast(download ? `Kagero ${n.latest}が公開されました。「更新」から入れ替え方を確認できます` : 'Kageroの最新版があります。「更新」を押すと切り替えられます'); }
   if (!show) { $('updatedialog').close(); return; }
-  const lines = n.phase === 'checking' ? ['最新版が動くか、確認しています…'] : n.phase === 'waiting' ? ['実行中の作業が終わったら更新します。', 'この画面を閉じて、そのまま使い続けられます。']
+  const lines = download ? [`Kagero ${n.latest}が公開されています。今のバージョンは${n.version}です。`, '1. ダウンロードページから、最新版のZIPをダウンロードして展開します。', '2. 右下の通知領域のアイコンを右クリックして、Kageroを「終了」します。', '3. 展開した中身を、今のKageroのフォルダに上書きして、開き直します。会話や設定は残ります。'] : n.phase === 'checking' ? ['最新版が動くか、確認しています…'] : n.phase === 'waiting' ? ['実行中の作業が終わったら更新します。', 'この画面を閉じて、そのまま使い続けられます。']
     : n.phase === 'restarting' ? ['Kageroを起動し直しています…'] : n.ready === 'manual' ? ['最新版があります。', '今の起動方法では、ここから更新できません。Kageroを終了し、開き直してください。']
     : n.ready ? ['最新版があります。更新すると、Kageroが自動で起動し直します。書きかけの文章は残ります。', ...(n.busy ? ['実行中の作業があるため、終わるのを待ってから更新します。'] : []), ...(terms.length ? ['開いているターミナルは閉じます。'] : [])]
     : ['画面の最新版があります。更新すると、画面を読み込み直します。書きかけの文章は残ります。'];
-  if (!n.phase && unsent()) lines.push('まだ送っていない添付ファイルは残りません。先に送るか、更新の後に付け直してください。');
+  if (!n.phase && !download && unsent()) lines.push('まだ送っていない添付ファイルは残りません。先に送るか、更新の後に付け直してください。');
   $('updatetext').replaceChildren(...(n.error ? [el('p', 'err', n.error)] : []), ...lines.map((t) => el('p', '', t)));
+  $('updatego').textContent = download ? 'ダウンロードページを開く' : '更新'; $('updatego').dataset.site = download ? '1' : '';
   $('updatego').hidden = !!n.phase || n.ready === 'manual'; $('updatestop').hidden = !['checking', 'waiting'].includes(n.phase);
 }
 $('update').onclick = () => $('updatedialog').showModal();
 $('updateclose').onclick = () => $('updatedialog').close();
-$('updatego').onclick = (e) => { if (!news.ready) return reload(); act(e.target, async () => { renewing = true; try { await api('/update', { on: true }); } catch (err) { renewing = false; throw err; } }); };
+$('updatego').onclick = (e) => { if (e.target.dataset.site) { window.open(SITE, '_blank', 'noopener'); return; } if (!news.ready) return reload(); act(e.target, async () => { renewing = true; try { await api('/update', { on: true }); } catch (err) { renewing = false; throw err; } }); };
 $('updatestop').onclick = (e) => act(e.target, async () => { await api('/update', { on: false }); renewing = false; });
 try { // 更新の前に開いていた所へ戻る
   const k = JSON.parse(sessionStorage.getItem(KEEP)); sessionStorage.removeItem(KEEP);

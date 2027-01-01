@@ -38,6 +38,7 @@ await writeFile(path.join(DIR, 'はじめにお読みください.txt'), `\ufeff
 一人で作っているため、すぐに対応できないことや、ご要望に応えられないことがあります。
 
 【最新版に入れ替える】
+最新版が公開されると、メニューに「更新」が出ます（「設定」の「バージョン」でオフにできます）。1日1回、kageroai.comで番号を確認するだけで、会話や設定は送信しません。
 1. 右下の通知領域のアイコンを右クリックして、Kageroを「終了」する
 2. 最新版のZIPを展開し、中身をこのフォルダに上書きする
 会話や設定は「data」フォルダにあり、上書きしても残ります。
@@ -52,5 +53,7 @@ await writeFile(path.join(DIR, 'はじめにお読みください.txt'), `\ufeff
 - MITライセンスです（LICENSE.txt）。「Kagero」の名前と狼のロゴを、別の製品の名前や目印として使うことは許可していません。
 `.replace(/\n/g, '\r\n'));
 execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type -A System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:K_DIR, $env:K_ZIP, 0, $true, [Text.Encoding]::UTF8)'], { env: { ...process.env, K_DIR: DIR, K_ZIP: ZIP }, stdio: 'inherit' });
+// サイトに置くと、ZIPで入れた人に最新版が知らされる（release.js）。必ず、ZIPを置いた後に置く
+await writeFile(path.join(OUT, 'version.json'), JSON.stringify({ version }) + '\n');
 await rm(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 console.log(`${ZIP}  ${((await stat(ZIP)).size / 1024 / 1024).toFixed(0)}MB  ${files.length}ファイル`);

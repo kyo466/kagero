@@ -131,6 +131,9 @@
           <label class="checkrow"><input type="checkbox" name="schedule"><span>スケジュールの結果<small>結果が届いたとき。「失敗・異常のときだけ」に設定したものは、そのときだけ</small></span></label>
         </div></div>
         <h2>起動</h2><label class="checkrow"><input type="checkbox" id="autostart"><span>Windowsの起動時に、Kageroを自動で起動する<small>画面は開かずに起動します。スケジュールも、サインインした後から動きます。</small></span></label><p id="startnote" class="note"></p>
+        <h2>バージョン</h2><p class="note">今のバージョン: <span id="version"></span></p>
+        <div id="release" hidden><label class="checkrow"><input type="checkbox" id="releaseon"><span>最新版が公開されたら知らせる<small>1日1回、kageroai.comで最新版の番号を確認します。会話や設定は送信しません。</small></span></label>
+        <div class="row"><button id="releasecheck">最新版を確認</button></div><p id="releasenote" class="note"></p></div>
         <h2>データ</h2><p class="note">会話、タスクの記録、Bot、スケジュール、設定を1つのファイルに保存します。プロジェクトのファイルは含まれません。</p>
         <p id="backlast"></p>
         <div class="row"><button class="primary" id="backup">バックアップを作成</button><button id="openbackup">保存先を開く</button><button id="opendata">データのフォルダを開く</button></div>

@@ -23,6 +23,7 @@ import * as startup from './startup.js';
 import * as backup from './backup.js';
 import * as notify from './notify.js';
 import * as update from './update.js';
+import * as release from './release.js';
 import { cursorApp, openInCursor } from './cursor.js';
 
 // デスクトップアプリから起動されたとき。この印を残すと、ターミナルなどで開いたほかのアプリに影響するので外す
@@ -44,6 +45,7 @@ const busy = () => posts > 0 || db.listTasks().some((t) => ['queued', 'working',
   || db.listBots().some((b) => b.status === 'thinking' || bots.isDrawing(b.id)) || jobs.all().some((j) => j.running) || term.list().some((t) => t.busy);
 const RESTART = { app: (shell) => process.send({ restart: shell ? 'app' : 'server' }, () => process.exit(0)), bat: () => process.exit(75) };
 const news = TRIAL ? null : update.watch({ root: db.ROOT, busy, restart: RESTART[HOW], changed: db.touch });
+const site = TRIAL ? null : release.start({ changed: db.touch }); // ZIPで入れた人への、最新版のお知らせ
 
 const WAIT = `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Kagero</title>
 <h1>接続を待っています</h1><p>PCでKageroを開き、「メンバー」の「スマホ連携」で、この端末の「接続」を押してください。</p><p>接続すると、この画面は自動で切り替わります。</p></html>`;
@@ -81,7 +83,7 @@ async function api(req, res, url, local) {
   if (req.method === 'GET' && p === '/api/members') {
     return json(members.list());
   }
-  if (req.method === 'GET' && p === '/api/update') return json(news?.state() ?? {});
+  if (req.method === 'GET' && p === '/api/update') return json(news ? { ...news.state(), latest: site.latest(), version: site.state().version } : {});
   if (req.method === 'POST' && p === '/api/update') {
     if (!local) return json({ error: '更新は、PCの画面でのみ行えます' }, 403);
     if ((await body(req)).on === true) news.start(); else news.cancel();
@@ -112,10 +114,12 @@ async function api(req, res, url, local) {
   if (req.method === 'GET' && p === '/api/pictures') return json({ on: comfy.ready(), tool: true });
   if (p === '/api/settings' || p.startsWith('/api/settings/')) {
     if (!local) return json({ error: '通知、起動、データの設定は、PCの画面でのみ行えます' }, 403);
-    if (req.method === 'GET' && p === '/api/settings') return json({ startup: startup.state(), backup: backup.state(), notify: notify.state() });
+    if (req.method === 'GET' && p === '/api/settings') return json({ startup: startup.state(), backup: backup.state(), notify: notify.state(), release: site?.state() });
     if (req.method !== 'POST') return json({ error: '見つかりません' }, 404);
     const b = await body(req);
     if (p === '/api/settings/startup') await startup.set(b.on === true);
+    else if (p === '/api/settings/release') site.set(b.on === true);
+    else if (p === '/api/settings/release/check') return json(await site.now());
     else if (p === '/api/settings/notify') await notify.connect(b.kind, b.url);
     else if (p === '/api/settings/notify/off') notify.disconnect(b.kind);
     else if (p === '/api/settings/notify/test') await notify.test(b.kind);
